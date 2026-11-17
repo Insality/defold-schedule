@@ -332,6 +332,24 @@ function M:abort_on_fail()
 end
 
 
+---Keep the event configuration in memory only: the saved state gets the status, times, cycle progress,
+---category and payload. Use it to keep the schedule rules out of the save file, like a LiveOps calendar.
+---Declare the event again on every game start before the first `update()`. A loaded state has no rules,
+---so until it is declared the event runs only by its saved `start_time` and `end_time`: no conditions,
+---cycles, chaining or catch-up. The rules are read through the state metatable,
+---`schedule.get_event_state()` returns them as before.
+---@return schedule.event_builder Self for method chaining
+function M:runtime_config()
+	self.config.is_runtime_config = true
+	return self
+end
+
+
+---Fields of the event configuration. With `runtime_config()` they live in the state metatable:
+---save systems (json, sys.serialize) write only the raw table fields
+local CONFIG_FIELDS = { "after", "after_options", "start_at", "end_at", "duration", "exceed_end_time", "infinity", "cycle", "conditions", "abort_on_fail", "catch_up", "min_time", "priority" }
+
+
 ---Calendar cycle types compute their own first occurrence when no explicit start is set
 local CALENDAR_CYCLES = {
 	weekly = true,
@@ -445,8 +463,10 @@ function M._build_event_state(config, event_id, current_time, existing_state)
 	if payload == nil then
 		payload = {}
 	end
+	-- A runtime config is declared whole every time: an old save can still have the rules in its state
+	local saved_config = not config.is_runtime_config and existing_state or nil
 
-	return {
+	local event_state = {
 		event_id = event_id,
 		status = initial_status,
 		start_time = calculated_start_time,
@@ -456,20 +476,39 @@ function M._build_event_state(config, event_id, current_time, existing_state)
 		next_cycle_time = existing_state and existing_state.next_cycle_time or nil,
 		category = merge_value(config.category, existing_state and existing_state.category),
 		payload = payload,
-		after = merge_value(config.after, existing_state and existing_state.after),
-		after_options = merge_value(config.after_options, existing_state and existing_state.after_options),
-		start_at = merge_value(config.start_at, existing_state and existing_state.start_at),
-		end_at = merge_value(config.end_at, existing_state and existing_state.end_at),
-		duration = merge_value(config.duration, existing_state and existing_state.duration),
-		exceed_end_time = merge_value(config.exceed_end_time, existing_state and existing_state.exceed_end_time),
-		infinity = merge_value(config.infinity, existing_state and existing_state.infinity),
-		cycle = merge_value(config.cycle, existing_state and existing_state.cycle),
-		conditions = merge_value(config.conditions, existing_state and existing_state.conditions),
-		abort_on_fail = merge_value(config.abort_on_fail, existing_state and existing_state.abort_on_fail),
-		catch_up = M._resolve_catch_up(config, existing_state),
-		min_time = merge_value(config.min_time, existing_state and existing_state.min_time),
-		priority = merge_value(config.priority, existing_state and existing_state.priority)
+		after = merge_value(config.after, saved_config and saved_config.after),
+		after_options = merge_value(config.after_options, saved_config and saved_config.after_options),
+		start_at = merge_value(config.start_at, saved_config and saved_config.start_at),
+		end_at = merge_value(config.end_at, saved_config and saved_config.end_at),
+		duration = merge_value(config.duration, saved_config and saved_config.duration),
+		exceed_end_time = merge_value(config.exceed_end_time, saved_config and saved_config.exceed_end_time),
+		infinity = merge_value(config.infinity, saved_config and saved_config.infinity),
+		cycle = merge_value(config.cycle, saved_config and saved_config.cycle),
+		conditions = merge_value(config.conditions, saved_config and saved_config.conditions),
+		abort_on_fail = merge_value(config.abort_on_fail, saved_config and saved_config.abort_on_fail),
+		catch_up = M._resolve_catch_up(config, saved_config),
+		min_time = merge_value(config.min_time, saved_config and saved_config.min_time),
+		priority = merge_value(config.priority, saved_config and saved_config.priority)
 	}
+
+	if config.is_runtime_config then
+		M._move_config_to_metatable(event_state)
+	end
+
+	return event_state
+end
+
+
+---Move the configuration fields out of the raw state table into its metatable
+---@param event_state schedule.event.state
+function M._move_config_to_metatable(event_state)
+	local runtime_config = {}
+	for index = 1, #CONFIG_FIELDS do
+		local field = CONFIG_FIELDS[index]
+		runtime_config[field] = event_state[field]
+		event_state[field] = nil
+	end
+	setmetatable(event_state, { __index = runtime_config })
 end
 
 

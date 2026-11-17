@@ -24,7 +24,7 @@ include_dirs = schedule
 
 [project]
 title = Defold Schedule
-version = 5
+version = 6
 publisher = Insality
 developer = Insality
 dependencies#0 = https://github.com/Insality/asset-store/archive/refs/heads/main.zip

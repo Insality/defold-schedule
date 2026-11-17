@@ -50,10 +50,10 @@ Open your `game.project` file and add the following line to the dependencies fie
 https://github.com/Insality/defold-event/archive/refs/tags/20.zip
 ```
 
-**[Defold Schedule](https://github.com/Insality/defold-schedule/archive/refs/tags/5.zip)**
+**[Defold Schedule](https://github.com/Insality/defold-schedule/archive/refs/tags/6.zip)**
 
 ```
-https://github.com/Insality/defold-schedule/archive/refs/tags/5.zip
+https://github.com/Insality/defold-schedule/archive/refs/tags/6.zip
 ```
 
 
@@ -156,6 +156,7 @@ schedule.event()
 	:infinity() -- Works until manual cancellation
 	:min_time(time) -- Do not start if the join window leftover is too short; cyclic events skip to the next occurrence
 	:priority(number) -- Start order within one update(), higher goes first. Default 10
+	:runtime_config() -- Keep the rules in memory only, the save gets status, times, category and payload
 	-- Conditions
 	:condition(condition_name, data)
 	:abort_on_fail() -- Abort event when conditions fail
@@ -255,6 +256,12 @@ end
 Lifecycle callbacks are functions, so they can not be serialized. Declaring your events on every game start
 is the intended flow: stored timings, status and cycle counters are kept, only the callbacks are re-attached.
 
+To keep the rules out of the save file (a LiveOps calendar shows the whole plan), declare the event with
+`:runtime_config()`. Its state keeps only the status, times, cycle progress, category and payload, the rules
+live in memory. Such an event must be declared on every game start before the first `update()`: a loaded
+state without its declaration runs only by the saved `start_time` and `end_time`, without conditions,
+cycles, chaining or catch-up. Declaring it again also drops the rules an older save still has in its state.
+
 Completed one-shot events stay in the state until you remove them. Drop the ones you no longer need with
 `schedule.remove(event_id)` or `schedule.clear(category, "completed")` to keep the save file small.
 
@@ -301,6 +308,9 @@ It starts with the two ways to use the schedule - **pull** (keep the event id an
 ### **V5**
 - `schedule.get_expected_start_time(id)` and `event:get_expected_start_time()` tell when a pending event starts by its schedule
 - `schedule.get_failed_conditions(id)` and `event:get_failed_conditions()` list the conditions that fail right now
+
+### **V6**
+- `:runtime_config()` keeps the event rules in memory only, the saved state gets the status, times, cycle progress, category and payload
 
 </details>
 

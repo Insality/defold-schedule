@@ -22,6 +22,7 @@
 - [on_fail](#on_fail)
 - [priority](#priority)
 - [abort_on_fail](#abort_on_fail)
+- [runtime_config](#runtime_config)
 - [save](#save)
 ## Fields
 
@@ -337,6 +338,23 @@ event_builder:abort_on_fail()
 ```
 
 Set flag to abort event when conditions fail. When conditions fail, event status will be set to "aborted" and will not retry.
+
+- **Returns:**
+	- `Self` *(schedule.event_builder)*: for method chaining
+
+### runtime_config
+
+---
+```lua
+event_builder:runtime_config()
+```
+
+Keep the event configuration in memory only: the saved state gets the status, times, cycle progress,
+category and payload. Use it to keep the schedule rules out of the save file, like a LiveOps calendar.
+Declare the event again on every game start before the first `update()`. A loaded state has no rules,
+so until it is declared the event runs only by its saved `start_time` and `end_time`: no conditions,
+cycles, chaining or catch-up. The rules are read through the state metatable,
+`schedule.get_event_state()` returns them as before.
 
 - **Returns:**
 	- `Self` *(schedule.event_builder)*: for method chaining
