@@ -259,8 +259,8 @@ is the intended flow: stored timings, status and cycle counters are kept, only t
 To keep the rules out of the save file (a LiveOps calendar shows the whole plan), declare the event with
 `:runtime_config()`. Its state keeps only the status, times, cycle progress, category and payload, the rules
 live in memory. Such an event must be declared on every game start before the first `update()`: a loaded
-state without its declaration runs only by the saved `start_time` and `end_time`, without conditions,
-cycles, chaining or catch-up. Declaring it again also drops the rules an older save still has in its state.
+state without its declaration still ends an active run by its saved `end_time`, but a pending event starts
+without its conditions and gets no end time, and cycles, chaining and catch-up stop. Declaring it again also drops the rules an older save still has in its state.
 
 Completed one-shot events stay in the state until you remove them. Drop the ones you no longer need with
 `schedule.remove(event_id)` or `schedule.clear(category, "completed")` to keep the save file small.

@@ -352,8 +352,9 @@ event_builder:runtime_config()
 Keep the event configuration in memory only: the saved state gets the status, times, cycle progress,
 category and payload. Use it to keep the schedule rules out of the save file, like a LiveOps calendar.
 Declare the event again on every game start before the first `update()`. A loaded state has no rules,
-so until it is declared the event runs only by its saved `start_time` and `end_time`: no conditions,
-cycles, chaining or catch-up. The rules are read through the state metatable,
+so until it is declared an active run still ends by its saved `end_time`, but a pending event starts
+without its conditions and gets no end time, and cycles, chaining and catch-up stop.
+The rules are read through the state metatable,
 `schedule.get_event_state()` returns them as before.
 
 - **Returns:**
