@@ -239,6 +239,7 @@ event:finish()
 
 Force finish this event. Sets status to "completed" and triggers lifecycle callbacks.
 Works on active, pending, paused, or any other status. If event is pending, it will be started first.
+A cyclic event waits for its next occurrence, also after the state is restored: the finished one does not start again.
 
 - **Returns:**
 	- `success` *(boolean)*: True if event was finished

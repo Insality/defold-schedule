@@ -215,6 +215,61 @@ return function()
 		end)
 
 
+		it("Should not start an occurrence again after finish() and a restore", function()
+			declare_calendar()
+			schedule.update()
+			assert(schedule.get("puzzle"):get_status() == "active", "Sep 10 puzzle window should be active")
+
+			schedule.get("puzzle"):finish()
+			schedule.update()
+			assert(schedule.get("puzzle"):get_status() == "pending", "Finished puzzle should wait for its next window")
+			assert(schedule.get("puzzle"):get_start_time() == JAN_1 + 254 * DAY,
+				"Finished puzzle should wait for Sep 12, got " .. tostring(schedule.get("puzzle"):get_start_time()))
+
+			local saved = deep_copy_state(schedule.get_state())
+			schedule.reset_state()
+			schedule_time.set_time_function(function() return time end)
+			schedule.set_state(saved)
+			declare_calendar()
+
+			local starts = 0
+			schedule.on_event:subscribe(function(event)
+				if event.callback_type == "start" and event.event_id == "puzzle" then
+					starts = starts + 1
+				end
+				return true
+			end)
+			schedule.update()
+
+			assert(starts == 0, "Finished occurrence must not start again after a restore, got " .. starts)
+			assert(schedule.get("puzzle"):get_status() == "pending",
+				"Finished puzzle should stay pending after a restore, got " .. schedule.get("puzzle"):get_status())
+			assert(schedule.get("puzzle"):get_start_time() == JAN_1 + 254 * DAY,
+				"Finished puzzle should still wait for Sep 12, got " .. tostring(schedule.get("puzzle"):get_start_time()))
+
+			time = JAN_1 + 254 * DAY
+			schedule.update()
+			assert(schedule.get("puzzle"):get_status() == "active", "Puzzle should start on Sep 12")
+		end)
+
+
+		it("Should land on the current window after a restore when the last run is over", function()
+			-- The last run ended Sep 9, the saved start is a stale Sep 14
+			declare_calendar()
+			local st = schedule.get_event_state("puzzle")
+			st.status = "pending"
+			st.start_time = JAN_1 + 256 * DAY
+			st.end_time = JAN_1 + 251 * DAY
+
+			schedule.update()
+
+			assert(schedule.get("puzzle"):get_status() == "active",
+				"Should start the current window, got " .. schedule.get("puzzle"):get_status())
+			assert(schedule.get("puzzle"):get_start_time() == JAN_1 + 252 * DAY,
+				"Should land on the Sep 10 occurrence, got " .. tostring(schedule.get("puzzle"):get_start_time()))
+		end)
+
+
 		it("Should keep a weekly LiveOps event pending in the gap after skip_missed", function()
 			-- Friday Sep 11 2026 12:00. Pickaxe windows are Tue and Sat for two days.
 			time = JAN_1 + 253 * DAY + 12 * HOUR

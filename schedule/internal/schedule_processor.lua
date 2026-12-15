@@ -726,7 +726,8 @@ end
 
 ---Pending waits until `now >= start_time`. A stale future start_time would never start.
 ---Land on the current or next occurrence from `start_at`. Do not rewind to the first
----window: that marks the event completed on restart.
+---window: that marks the event completed on restart. Do not rewind to an occurrence that
+---already ran: `finish()` ends it early, and it must not start again after a restore.
 ---Only restored state can be stale, so this runs once per restore, not on every update.
 ---@param event_state schedule.event.state
 ---@param start_time number|nil
@@ -750,13 +751,23 @@ function M._align_stale_calendar_start(event_state, start_time, current_time)
 	end
 
 	local occurrence = M._resolve_cycle_time(event_state, current_time, anchor)
-	if occurrence and occurrence ~= start_time then
+	if occurrence and occurrence ~= start_time and not M._has_occurrence_run(event_state, occurrence) then
 		event_state.start_time = occurrence
 		event_state.end_time = M.join_end(event_state, occurrence)
 		return occurrence
 	end
 
 	return start_time
+end
+
+
+---A pending event keeps the `end_time` of its last run until the next one starts.
+---An occurrence that starts before it is that run, or an earlier one.
+---@param event_state schedule.event.state
+---@param occurrence number
+---@return boolean
+function M._has_occurrence_run(event_state, occurrence)
+	return event_state.end_time ~= nil and occurrence < event_state.end_time
 end
 
 

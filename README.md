@@ -50,10 +50,10 @@ Open your `game.project` file and add the following line to the dependencies fie
 https://github.com/Insality/defold-event/archive/refs/tags/20.zip
 ```
 
-**[Defold Schedule](https://github.com/Insality/defold-schedule/archive/refs/tags/6.zip)**
+**[Defold Schedule](https://github.com/Insality/defold-schedule/archive/refs/tags/7.zip)**
 
 ```
-https://github.com/Insality/defold-schedule/archive/refs/tags/6.zip
+https://github.com/Insality/defold-schedule/archive/refs/tags/7.zip
 ```
 
 
@@ -311,6 +311,9 @@ It starts with the two ways to use the schedule - **pull** (keep the event id an
 
 ### **V6**
 - `:runtime_config()` keeps the event rules in memory only, the saved state gets the status, times, cycle progress, category and payload
+
+### **V7**
+- A cyclic `start_at` event finished early with `event:finish()` no longer starts the same occurrence again after the state is restored
 
 </details>
 
