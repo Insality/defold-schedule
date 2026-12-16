@@ -50,10 +50,10 @@ Open your `game.project` file and add the following line to the dependencies fie
 https://github.com/Insality/defold-event/archive/refs/tags/20.zip
 ```
 
-**[Defold Schedule](https://github.com/Insality/defold-schedule/archive/refs/tags/7.zip)**
+**[Defold Schedule](https://github.com/Insality/defold-schedule/archive/refs/tags/8.zip)**
 
 ```
-https://github.com/Insality/defold-schedule/archive/refs/tags/7.zip
+https://github.com/Insality/defold-schedule/archive/refs/tags/8.zip
 ```
 
 
@@ -314,6 +314,9 @@ It starts with the two ways to use the schedule - **pull** (keep the event id an
 
 ### **V7**
 - A cyclic `start_at` event finished early with `event:finish()` no longer starts the same occurrence again after the state is restored
+
+### **V8**
+- Weekdays are right in every year, not only in years that start on a Thursday: `weekly` cycles and `timestamp_to_date` gave the wrong weekday from 2027
 
 </details>
 

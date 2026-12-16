@@ -137,6 +137,8 @@ end
 function M.timestamp_to_date(timestamp)
 	local days_since_epoch = math.floor(timestamp / SECONDS_PER_DAY)
 	local seconds_in_day = timestamp % SECONDS_PER_DAY
+	-- 1970-01-01 is a Thursday (5, Sunday is 1)
+	local weekday = ((days_since_epoch + 4) % 7) + 1
 
 	local year = EPOCH_YEAR
 	while days_since_epoch >= get_days_in_year(year) do
@@ -157,8 +159,6 @@ function M.timestamp_to_date(timestamp)
 	local hour = math.floor(seconds_in_day / SECONDS_PER_HOUR)
 	local minute = math.floor((seconds_in_day % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE)
 	local second = seconds_in_day % SECONDS_PER_MINUTE
-
-	local weekday = ((days_since_epoch + 4) % 7) + 1
 
 	return year, month, day, hour, minute, second, weekday
 end
