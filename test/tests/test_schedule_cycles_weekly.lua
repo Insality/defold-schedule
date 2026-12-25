@@ -32,6 +32,25 @@ return function()
 		end)
 
 
+		it("Should calculate next Sunday in a year that starts on another weekday", function()
+			-- 2027-01-07T00:00:00 UTC is a Thursday
+			local next_cycle = cycles.calculate_next_cycle(
+				{ type = "weekly", weekdays = { "sun" }, time = "00:00" }, 1799280000)
+
+			assert(as_date(next_cycle) == "2027-01-10 00:00", "Got " .. as_date(next_cycle))
+		end)
+
+
+		it("Should give the weekday of any year", function()
+			-- 1970-01-01 Thursday, 2026-01-01 Thursday, 2027-01-01 Friday, 2028-02-29 Tuesday
+			local cases = { { 0, "thu" }, { 1767225600, "thu" }, { 1798761600, "fri" }, { 1835395200, "tue" } }
+			for _, case in ipairs(cases) do
+				local weekday = schedule_time.number_to_weekday(select(7, schedule_time.timestamp_to_date(case[1])))
+				assert(weekday == case[2], "Timestamp " .. case[1] .. " should be " .. case[2] .. ", got " .. weekday)
+			end
+		end)
+
+
 		it("Should respect the time option", function()
 			local next_cycle = cycles.calculate_next_cycle(
 				{ type = "weekly", weekdays = { "sun" }, time = "14:00" }, THURSDAY)

@@ -726,7 +726,8 @@ end
 
 ---Pending waits until `now >= start_time`. A stale future start_time would never start.
 ---Land on the current or next occurrence from `start_at`. Do not rewind to the first
----window: that marks the event completed on restart.
+---window: that marks the event completed on restart. Do not rewind to an occurrence that
+---already ran: `finish()` ends it early, and it must not start again after a restore.
 ---Only restored state can be stale, so this runs once per restore, not on every update.
 ---@param event_state schedule.event.state
 ---@param start_time number|nil
@@ -750,13 +751,23 @@ function M._align_stale_calendar_start(event_state, start_time, current_time)
 	end
 
 	local occurrence = M._resolve_cycle_time(event_state, current_time, anchor)
-	if occurrence and occurrence ~= start_time then
+	if occurrence and occurrence ~= start_time and not M._has_occurrence_run(event_state, occurrence) then
 		event_state.start_time = occurrence
 		event_state.end_time = M.join_end(event_state, occurrence)
 		return occurrence
 	end
 
 	return start_time
+end
+
+
+---A pending event keeps the `end_time` of its last run until the next one starts.
+---An occurrence that starts before it is that run, or an earlier one.
+---@param event_state schedule.event.state
+---@param occurrence number
+---@return boolean
+function M._has_occurrence_run(event_state, occurrence)
+	return event_state.end_time ~= nil and occurrence < event_state.end_time
 end
 
 
@@ -910,6 +921,9 @@ end
 function M.update_all(current_time)
 	local last_update_time = state.get_last_update_time()
 	local all_events = state.get_all_events()
+	-- A gate condition that looks at other events relies on the higher priority event
+	-- being processed already, so the order must not come from the table hash order
+	local ordered_event_ids = state.get_ordered_event_ids()
 	local any_updated = false
 
 	-- The device clock can move backwards (player changed it, or the clock got corrected).
@@ -924,8 +938,9 @@ function M.update_all(current_time)
 
 	is_cold_start = not active_events_ready
 	if is_cold_start then
-		for event_id, event_state in pairs(all_events) do
-			if event_state.status == "active" then
+		for _, event_id in ipairs(ordered_event_ids) do
+			local event_state = all_events[event_id]
+			if event_state and event_state.status == "active" then
 				lifecycle.on_enabled(event_id, M._create_event_data(event_id, event_state))
 			end
 		end
@@ -936,22 +951,26 @@ function M.update_all(current_time)
 	end
 
 	local has_chained_events = false
-	for event_id, event_state in pairs(all_events) do
-		if type(event_state.after) == "string" then
-			has_chained_events = true
-		end
+	for _, event_id in ipairs(ordered_event_ids) do
+		-- A lifecycle callback of an earlier event could have removed this one
+		local event_state = all_events[event_id]
+		if event_state then
+			if type(event_state.after) == "string" then
+				has_chained_events = true
+			end
 
-		local status = event_state.status
-		if M._is_pending(status) or status == "paused" or status == "active"
-			or (status == "completed" and event_state.cycle) then
-			if M.update_event(event_id, current_time, last_update_time) then
-				any_updated = true
+			local status = event_state.status
+			if M._is_pending(status) or status == "paused" or status == "active"
+				or (status == "completed" and event_state.cycle) then
+				if M.update_event(event_id, current_time, last_update_time) then
+					any_updated = true
+				end
 			end
 		end
 	end
 
 	if has_chained_events then
-		any_updated = chaining.update_chained_events(all_events, current_time, last_update_time, M._is_pending, M.update_event) or any_updated
+		any_updated = chaining.update_chained_events(ordered_event_ids, current_time, last_update_time, M._is_pending, M.update_event) or any_updated
 	end
 
 	is_cold_start = false

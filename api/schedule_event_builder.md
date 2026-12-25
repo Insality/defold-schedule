@@ -20,7 +20,9 @@
 - [on_disabled](#on_disabled)
 - [on_end](#on_end)
 - [on_fail](#on_fail)
+- [priority](#priority)
 - [abort_on_fail](#abort_on_fail)
+- [runtime_config](#runtime_config)
 - [save](#save)
 ## Fields
 
@@ -309,6 +311,25 @@ Set callback called when the event fails (aborted due to condition failure). Use
 - **Returns:**
 	- `Self` *(schedule.event_builder)*: for method chaining
 
+### priority
+
+---
+```lua
+event_builder:priority(priority)
+```
+
+Set the start priority. Within one `update()` higher priority events are processed first,
+events with the same priority go by event id, so the order is the same on every run and platform.
+Use it when one event gates another: give the event that must win the higher priority, then a
+condition on the other one can already see it as active. Default is 10, so an event can be moved
+both above and below the others without negative numbers.
+
+- **Parameters:**
+	- `priority` *(number)*: Start priority, higher goes first, default 10
+
+- **Returns:**
+	- `Self` *(schedule.event_builder)*: for method chaining
+
 ### abort_on_fail
 
 ---
@@ -317,6 +338,24 @@ event_builder:abort_on_fail()
 ```
 
 Set flag to abort event when conditions fail. When conditions fail, event status will be set to "aborted" and will not retry.
+
+- **Returns:**
+	- `Self` *(schedule.event_builder)*: for method chaining
+
+### runtime_config
+
+---
+```lua
+event_builder:runtime_config()
+```
+
+Keep the event configuration in memory only: the saved state gets the status, times, cycle progress,
+category and payload. Use it to keep the schedule rules out of the save file, like a LiveOps calendar.
+Declare the event again on every game start before the first `update()`. A loaded state has no rules,
+so until it is declared an active run still ends by its saved `end_time`, but a pending event starts
+without its conditions and gets no end time, and cycles, chaining and catch-up stop.
+The rules are read through the state metatable,
+`schedule.get_event_state()` returns them as before.
 
 - **Returns:**
 	- `Self` *(schedule.event_builder)*: for method chaining
